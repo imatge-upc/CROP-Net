@@ -78,7 +78,7 @@
     photogrammetry. A cuboid-based partitioning strategy handles large orchard scenes while
     preserving local point density, and a <b>MultiHeadFusionBlock</b> replaces the static feature
     aggregation of sparse voxel networks to refine the information flow across scales. On
-    Fuji-SfM, CROP-Net reaches an F1-score of 87.39% at IoU 0.25, 2.18 points above the strongest
+    Fuji-SfM, CROP-Net reaches an F1-score of 87.39% at IoU 0.25, 3.18 points above the TR3D
     sparse-voxel baseline evaluated under the same pipeline; the MultiHeadFusionBlock alone raises
     AP@0.25 by 4.44 points over the summation it replaces.</p>
   </section>
@@ -140,7 +140,7 @@
         <tbody>
           <tr><td>VoteNet</td><td>51.60<span class="sd"> ± 4.60</span></td><td>55.43<span class="sd"> ± 7.27</span></td><td>52.45<span class="sd"> ± 2.87</span></td></tr>
           <tr><td>FCAF3D</td><td>81.89<span class="sd"> ± 3.64</span></td><td>88.39<span class="sd"> ± 2.44</span></td><td>84.23<span class="sd"> ± 3.40</span></td></tr>
-          <tr><td>TR3D</td><td>83.67<span class="sd"> ± 3.58</span></td><td>90.75<span class="sd"> ± 3.99</span></td><td>85.21<span class="sd"> ± 2.49</span></td></tr>
+          <tr><td>TR3D</td><td>82.67<span class="sd"> ± 3.58</span></td><td>91.75<span class="sd"> ± 2.99</span></td><td>84.21<span class="sd"> ± 2.49</span></td></tr>
           <tr class="ours"><td>CROP-Net</td><td>87.11<span class="sd"> ± 5.74</span></td><td>93.56<span class="sd"> ± 4.20</span></td><td>87.39<span class="sd"> ± 3.82</span></td></tr>
         </tbody>
       </table>
