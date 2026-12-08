@@ -100,19 +100,22 @@ function buildPoints(meta, buffer) {
   return { object: new THREE.Points(geometry, pointMaterial), positions };
 }
 
-// The cuboid grid of tools/prepare_data/make_cuboids.py, drawn where the tree has points.
+// The cuboids the tree was cut into, from the minimum corners listed in its data; without that list,
+// the cuboid grid of tools/prepare_data/make_cuboids.py, drawn where the tree has points.
 function buildCuboids(meta, positions) {
-  const counts = new Map();
-  for (let i = 0; i < meta.points; i++) {
-    const key = [0, 1, 2].map((a) => Math.floor((positions[3 * i + a] - meta.min[a]) / STRIDE)).join(',');
-    counts.set(key, (counts.get(key) || 0) + 1);
+  let corners = meta.cuboids;
+  if (!Array.isArray(corners)) {
+    const counts = new Map();
+    for (let i = 0; i < meta.points; i++) {
+      const key = [0, 1, 2].map((a) => Math.floor((positions[3 * i + a] - meta.min[a]) / STRIDE)).join(',');
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    corners = [];
+    for (const [key, count] of counts) {
+      if (count >= 40) corners.push(key.split(',').map((v, a) => meta.min[a] + Number(v) * STRIDE));
+    }
   }
-  const boxes = [];
-  for (const [key, count] of counts) {
-    if (count < 40) continue;
-    const origin = key.split(',').map((v, a) => meta.min[a] + Number(v) * STRIDE);
-    boxes.push([origin[0] + CUBOID / 2, origin[1] + CUBOID / 2, origin[2] + CUBOID / 2, CUBOID, CUBOID, CUBOID]);
-  }
+  const boxes = corners.map(([x, y, z]) => [x + CUBOID / 2, y + CUBOID / 2, z + CUBOID / 2, CUBOID, CUBOID, CUBOID]);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(edgePositions(boxes), 3));
   const lines = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({
