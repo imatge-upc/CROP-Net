@@ -5,7 +5,7 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 
-const OPERATING_POINT = 0.43;  // confidence threshold chosen on the validation trees
+const OPERATING_POINT = 0.38;  // confidence threshold chosen on the validation trees
 const CUBOID = 0.5, STRIDE = 0.4;
 
 const $ = (id) => document.getElementById(id);
