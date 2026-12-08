@@ -128,11 +128,11 @@ function info(id) {
       'threshold and the NMS use.', 'N × 1'];
   }
   if (out === 'reg') {
-    return ['Box regression', 'Box relative to the voxel: centre offset (Δx, Δy, Δz), size (l, w, h) and yaw encoded ' +
-      'as (sin 2θ, cos 2θ).', 'N × 8'];
+    return ['Box regression', 'Axis-aligned box relative to the voxel: centre offset (Δx, Δy, Δz) and size (l, w, h); ' +
+      'unlike TR3D, no yaw angle.', 'N × 6'];
   }
   return ['Detection head', 'Anchor-free and shared by both levels: two 1<sup>3</sup> sparse convolutions predict, ' +
-    'at every active voxel, an apple logit and a box.', 'N × 256 → N × 1, N × 8'];
+    'at every active voxel, an apple logit and a box.', 'N × 256 → N × 1, N × 6'];
 }
 
 let hoveredId = null, openId = null, heads = 4;
@@ -247,7 +247,7 @@ function drawArchitecture() {
     block(svg, `proj${level}`, 'proj', px, top, pw, bh, 'Projection');
     block(svg, `head${level}`, 'head', hx, top, hw, bh, 'Detection Head');
     block(svg, `cls${level}`, 'io', ox, top - 34, ow, 46, 'Class logit', 'N × 1', 'para');
-    block(svg, `reg${level}`, 'io', ox, top + bh - 12, ow, 46, 'Box reg.', 'N × 8', 'para');
+    block(svg, `reg${level}`, 'io', ox, top + bh - 12, ow, 46, 'Box reg.', 'N × 6', 'para');
   }
   $('arch').append(svg);
 }
@@ -409,7 +409,7 @@ function drawHead() {
   const kind = 'head', y1 = 70, y2 = 170, cy = (y1 + y2) / 2;
   const rows = [
     [['SparseConv ', ...K(1), '  (cls)'], 'Class logit', 'N × 1'],
-    [['SparseConv ', ...K(1), '  (reg)'], 'Box reg.', 'N × 8'],
+    [['SparseConv ', ...K(1), '  (reg)'], 'Box reg.', 'N × 6'],
   ];
   const cx = EDGE + T_W + 60;
   const bw = Math.max(...rows.map(([parts]) => boxWidth(parts)));
@@ -553,11 +553,12 @@ const VIEWS = {
     sub: 'Shared by both levels · 16 and 32 mm voxels',
     figure: drawHead(),
     text: 'The same two 1<sup>3</sup> convolutions run at both levels. A sigmoid turns the class logit into an apple ' +
-      'score, and the 8 regression values give a box relative to the voxel: centre offset (Δx, Δy, Δz), size ' +
-      '(l, w, h) and yaw as (sin 2θ, cos 2θ). In training, every apple is assigned to the finer level, where the 25 ' +
-      'voxels closest to its centre are its positives (focal loss on the scores, DIoU loss on the boxes). At test ' +
-      'time, the boxes scoring above 0.001 among the 10 000 best voxels of a cuboid go through a 3D NMS at IoU 0.35, ' +
-      'and the boxes of all the cuboids then meet in the global NMS of the tree.',
+      'score, and the 6 regression values give an axis-aligned box relative to the voxel: centre offset (Δx, Δy, Δz) ' +
+      'and size (l, w, h). Unlike TR3D, the head predicts no yaw angle: the apples are annotated with axis-aligned ' +
+      'cubes. In training, every apple is assigned to the finer level, where the 25 voxels closest to its centre are ' +
+      'its positives (focal loss on the scores, DIoU loss on the boxes). At test time, the boxes scoring above 0.001 ' +
+      'among the 10 000 best voxels of a cuboid go through an NMS at IoU 0.35 on their projections onto the ' +
+      'horizontal plane, and the boxes of all the cuboids then meet in the global 3D NMS of the tree.',
     code: ['cropnet/models/head.py'],
   }),
 };
