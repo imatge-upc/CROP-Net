@@ -164,7 +164,7 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent); cur
 .segmented button { border: 0; background: none; color: var(--ink-2); padding: 5px 14px; border-radius: 999px;
   font: inherit; font-size: 14px; cursor: pointer; }
 .segmented button[aria-checked="true"] { background: var(--ink); color: var(--page); }
-.metric-picker { margin: 4px 0 14px; }
+.chart-controls { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 14px; }
 
 /* Results */
 .table-wrap { overflow-x: auto; }

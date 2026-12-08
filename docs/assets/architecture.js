@@ -427,12 +427,13 @@ function drawHead() {
   return svg;
 }
 
-// Inside the MultiHeadFusionBlock, with the number of heads H.
+// Inside the MultiHeadFusionBlock, with the number of heads H. AP, AR and F1 (mean ± std over the 11 test
+// trees, %) at IoU 0.25 and 0.5, from the head-count figure of the revised paper.
 const HEADS = {
-  1: { ap: '82.18 ± 4.14', ar: '91.17 ± 2.87', f1: '83.64 ± 3.17' },
-  2: { ap: '85.62 ± 3.65', ar: '90.50 ± 2.98', f1: '85.10 ± 3.47' },
-  4: { ap: '87.11 ± 5.74', ar: '93.56 ± 4.20', f1: '87.39 ± 3.82' },
-  8: { ap: '74.91 ± 16.90', ar: '87.00 ± 7.05', f1: '75.00 ± 14.77' },
+  1: { '0.25': ['88.36 ± 3.79', '95.50 ± 1.65', '84.78 ± 4.41'], '0.5': ['61.69 ± 11.86', '70.18 ± 7.56', '69.28 ± 8.78'] },
+  2: { '0.25': ['88.89 ± 3.89', '95.53 ± 1.98', '85.26 ± 4.40'], '0.5': ['61.50 ± 12.95', '72.44 ± 8.90', '68.40 ± 8.85'] },
+  4: { '0.25': ['88.62 ± 3.02', '94.94 ± 1.99', '84.75 ± 3.64'], '0.5': ['62.90 ± 13.97', '72.12 ± 9.43', '69.54 ± 9.52'] },
+  8: { '0.25': ['88.63 ± 4.17', '95.27 ± 2.03', '85.49 ± 4.74'], '0.5': ['60.43 ± 10.76', '70.09 ± 5.94', '69.06 ± 7.45'] },
 };
 
 function drawFusion(H) {
@@ -486,10 +487,12 @@ function drawFusion(H) {
 }
 
 function fusionText(p) {
-  const m = HEADS[heads];
+  const scores = Object.entries(HEADS[heads])
+    .map(([iou, values]) => values.map((v, i) => `${['AP', 'AR', 'F1'][i]}@${iou} ${v}`).join(', '))
+    .join('; ');
   return 'Each head <i>h</i> owns two gate vectors, g<sub>h</sub><sup>u</sup> and g<sub>h</sub><sup>l</sup>, with one ' +
     'value per channel: they are learned during training and fixed afterwards, so they do not depend on the input. ' +
-    `With H = ${heads}: AP@0.25 ${m.ap}, AR@0.25 ${m.ar}, F1@0.25 ${m.f1}` +
+    `With H = ${heads}: ${scores}` +
     (heads === 4 ? ' (the configuration of CROP-Net). ' : '. ') +
     'After the block, as in TR3D, a 3<sup>3</sup> sparse convolution with batch norm and ReLU refines Y; its output ' +
     `goes to the Projection${p.level === 'upper' ? ' and to the Upsample of the lower level' : ''}.`;

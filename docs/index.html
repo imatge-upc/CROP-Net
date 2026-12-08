@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CROP-Net</title>
 <meta name="description" content="CROP-Net: cuboid-based 3D apple detection in photogrammetric point clouds of orchards.">
-<link rel="stylesheet" href="assets/style.css?v=3">
+<link rel="stylesheet" href="assets/style.css?v=4">
 <script type="importmap">
 { "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -161,7 +161,16 @@
     </div>
 
     <h3 class="sub">Ablations</h3>
-    <div class="segmented metric-picker" id="metric-picker" role="radiogroup" aria-label="Metric"></div>
+    <p class="lead">Each ablation changes one setting of CROP-Net and keeps the others. Of five
+    feature-aggregation strategies, including the summation of TR3D, the MultiHeadFusionBlock gives the
+    highest mean values at IoU 0.5, and with H = 4 heads it has the highest mean AP and F1 at that IoU.
+    Of the cuboid and voxel sizes, 0.5&nbsp;m cuboids with 1&nbsp;mm voxels have the highest AP and F1 at
+    both IoUs; with 1&nbsp;mm voxels, cuboids of 1.0&nbsp;m or more do not fit in the 48&nbsp;GB of GPU
+    memory in training, with batches of 16 cuboids.</p>
+    <div class="chart-controls">
+      <div class="segmented" id="iou-picker" role="radiogroup" aria-label="IoU threshold"></div>
+      <div class="segmented" id="metric-picker" role="radiogroup" aria-label="Metric"></div>
+    </div>
     <div class="charts">
       <figure class="chart-card"><figcaption>Feature fusion in the neck</figcaption><div id="chart-fusion"></div></figure>
       <figure class="chart-card"><figcaption>Number of heads H</figcaption><div id="chart-heads"></div></figure>
@@ -170,11 +179,7 @@
     <div class="color-ablation">
       <h3 class="sub">What colour adds</h3>
       <p class="lead">The same network trained on geometry only (XYZ) against geometry and colour (XYZ + RGB).</p>
-      <div class="tiles">
-        <div class="tile"><div class="tile-value">+20.91</div><div class="tile-label">F1@0.25 points (66.48 → 87.39)</div></div>
-        <div class="tile"><div class="tile-value">+18.75</div><div class="tile-label">AP@0.25 points (68.36 → 87.11)</div></div>
-        <div class="tile"><div class="tile-value">+8.09</div><div class="tile-label">AR@0.25 points (85.47 → 93.56)</div></div>
-      </div>
+      <div class="tiles" id="colour-tiles"></div>
     </div>
   </section>
 
@@ -199,8 +204,8 @@
 </footer>
 
 <script type="module" src="assets/viewer.js?v=4"></script>
-<script type="module" src="assets/architecture.js?v=2"></script>
-<script type="module" src="assets/results.js?v=3"></script>
+<script type="module" src="assets/architecture.js?v=3"></script>
+<script type="module" src="assets/results.js?v=4"></script>
 <script>
   document.getElementById('copy-bibtex').addEventListener('click', async (e) => {
     try {
