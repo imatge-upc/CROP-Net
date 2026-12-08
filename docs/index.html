@@ -64,23 +64,29 @@
   </section>
 
   <section class="tldr" aria-label="Highlights">
-    <div class="tile"><div class="tile-value">87.39%</div><div class="tile-label">F1@0.25 on Fuji-SfM, tree level, 11-fold nested cross-validation</div></div>
-    <div class="tile"><div class="tile-value">+4.44</div><div class="tile-label">AP@0.25 points from the MultiHeadFusionBlock over the element-wise sum of TR3D</div></div>
-    <div class="tile"><div class="tile-value">1 GPU</div><div class="tile-label">whole trees at 1 mm voxels on a single 24 GB GPU, thanks to cuboid partitioning</div></div>
+    <div class="tile"><div class="tile-value">88.62%</div><div class="tile-label">AP@0.25 on unseen test trees of Fuji-SfM, with an F1@0.25 of 84.75% (11-fold nested cross-validation)</div></div>
+    <div class="tile"><div class="tile-value">+15.74</div><div class="tile-label">F1@0.25 points from colour, over the same network trained on geometry alone</div></div>
+    <div class="tile"><div class="tile-value">≈ 5&nbsp;s</div><div class="tile-label">to process a whole tree at 1&nbsp;mm voxels on one RTX 3090, with at most 1.6&nbsp;GB of GPU memory</div></div>
   </section>
 
   <section>
     <h2>Abstract</h2>
-    <p>Automated harvesting and yield estimation rely on accurate fruit detection. 2D imagery
-    lacks the depth needed to resolve heavy foliage occlusions, while current point-based and
-    projection methods struggle to scale to dense point-cloud reconstructions. We present
-    <b>CROP-Net</b>, an apple detection pipeline for colored point clouds from structure-from-motion
-    photogrammetry. A cuboid-based partitioning strategy handles large orchard scenes while
-    preserving local point density, and a <b>MultiHeadFusionBlock</b> replaces the static feature
-    aggregation of sparse voxel networks to refine the information flow across scales. On
-    Fuji-SfM, CROP-Net reaches an F1-score of 87.39% at IoU 0.25, 3.18 points above the TR3D
-    sparse-voxel baseline evaluated under the same pipeline; the MultiHeadFusionBlock alone raises
-    AP@0.25 by 4.44 points over the summation it replaces.</p>
+    <p>Fruit detection for automated harvesting and yield estimation has moved from 2D images to 3D
+    point clouds, which give the position of each fruit, but the dense point clouds reconstructed from
+    orchard images are costly to process at the fine resolution that small fruits need. We present
+    <b>CROP-Net</b>, an apple detection pipeline adapted from the TR3D sparse-voxel detector to colored
+    point clouds derived from Structure-from-Motion (SfM) photogrammetry. A cuboid-based partitioning
+    strategy lets it process whole trees with 1&nbsp;mm voxels on a single GPU, and a
+    <b>MultiHeadFusionBlock</b> of learned per-channel gates replaces the summation that merges the
+    feature scales of the network. We validate our method on the Fuji-SfM dataset, 11 trees of one
+    orchard row. CROP-Net reaches an average precision (AP) of 88.62% and an F1-Score of 84.75% at an
+    intersection-over-union (IoU) threshold of 0.25, and of 62.90% and 69.54% at 0.5, the highest mean
+    values of the four detectors run in the same pipeline: slightly above TR3D and FCAF3D, and well
+    above VoteNet at IoU 0.5. With 0.5&nbsp;m cuboids, 1&nbsp;mm voxels raise the F1-Score at IoU 0.25 by 5.86
+    points over 3&nbsp;mm voxels, and color raises it by 15.74 points over geometry alone. Of five
+    feature-aggregation strategies, including the summation of TR3D, the MultiHeadFusionBlock gives the
+    highest mean values at IoU 0.5. On a single NVIDIA GeForce RTX 3090, CROP-Net processes a whole
+    tree in about 5&nbsp;s, with at most 1.6&nbsp;GB of GPU memory.</p>
   </section>
 
   <section>
