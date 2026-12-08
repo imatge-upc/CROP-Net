@@ -175,6 +175,8 @@ table.results th:first-child, table.results td:first-child { text-align: left; }
 table.results tr:last-child td { border-bottom: 0; }
 table.results tr.ours td { font-weight: 700; }
 table.results tr.ours td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+table.results tr.group th { padding-top: 7px; padding-bottom: 7px; background: var(--surface); color: var(--ink-2);
+  font-size: 13px; font-weight: 600; }
 .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .chart-card { margin: 0; background: var(--surface); border: 1px solid var(--grid); border-radius: 14px; padding: 14px 16px; position: relative; }
 .chart-card.wide { grid-column: 1 / -1; }
