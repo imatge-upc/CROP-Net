@@ -5,8 +5,7 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 
-const OPERATING_POINT = 0.38;  // confidence threshold chosen on the validation trees
-const CUBOID = 0.5, STRIDE = 0.4;
+const CUBOID = 0.5;  // side of the cuboids, in meters
 
 const $ = (id) => document.getElementById(id);
 const container = $('viewer');
@@ -63,7 +62,7 @@ function boxLines(boxes, material) {
   return new LineSegments2(geometry, material);
 }
 
-const state = { tree: null, score: OPERATING_POINT };
+const state = { tree: null, score: 0 };
 const cache = new Map();
 const layers = { points: null, cuboids: null, boxes: new THREE.Group() };
 scene.add(layers.boxes);
@@ -97,25 +96,12 @@ function buildPoints(meta, buffer) {
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geometry.setAttribute('color', new THREE.BufferAttribute(rgb, 3, true));
   pointMaterial = pointMaterial || new THREE.PointsMaterial({ size: 0.001 * $('point-size').value, vertexColors: true });
-  return { object: new THREE.Points(geometry, pointMaterial), positions };
+  return new THREE.Points(geometry, pointMaterial);
 }
 
-// The cuboids the tree was cut into, from the minimum corners listed in its data; without that list,
-// the cuboid grid of tools/prepare_data/make_cuboids.py, drawn where the tree has points.
-function buildCuboids(meta, positions) {
-  let corners = meta.cuboids;
-  if (!Array.isArray(corners)) {
-    const counts = new Map();
-    for (let i = 0; i < meta.points; i++) {
-      const key = [0, 1, 2].map((a) => Math.floor((positions[3 * i + a] - meta.min[a]) / STRIDE)).join(',');
-      counts.set(key, (counts.get(key) || 0) + 1);
-    }
-    corners = [];
-    for (const [key, count] of counts) {
-      if (count >= 40) corners.push(key.split(',').map((v, a) => meta.min[a] + Number(v) * STRIDE));
-    }
-  }
-  const boxes = corners.map(([x, y, z]) => [x + CUBOID / 2, y + CUBOID / 2, z + CUBOID / 2, CUBOID, CUBOID, CUBOID]);
+// The cuboids the tree was cut into, from their lower corners.
+function buildCuboids(meta) {
+  const boxes = meta.cuboids.map(([x, y, z]) => [x + CUBOID / 2, y + CUBOID / 2, z + CUBOID / 2, CUBOID, CUBOID, CUBOID]);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(edgePositions(boxes), 3));
   const lines = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({
@@ -135,6 +121,12 @@ function drawBoxes() {
   }
 }
 
+function setScore(value) {
+  state.score = value;
+  $('score').value = value;
+  $('score-value').textContent = value.toFixed(2);
+}
+
 async function showTree(id) {
   $('loading').style.display = 'grid';
   for (const button of $('tree-tabs').children) {
@@ -143,17 +135,17 @@ async function showTree(id) {
   const { meta, buffer } = await fetchTree(id);
   if (layers.points) scene.remove(layers.points);
   if (layers.cuboids) scene.remove(layers.cuboids);
-  const built = buildPoints(meta, buffer);
-  layers.points = built.object;
-  layers.cuboids = buildCuboids(meta, built.positions);
+  layers.points = buildPoints(meta, buffer);
+  layers.cuboids = buildCuboids(meta);
   scene.add(layers.points, layers.cuboids);
   state.tree = { id, meta, center: meta.min.map((v, a) => (v + meta.max[a]) / 2), extent: meta.max.map((v, a) => v - meta.min[a]) };
 
   const hasPred = Array.isArray(meta.pred);
   for (const row of ['pred-row', 'score-row']) $(row).style.display = hasPred ? '' : 'none';
   $('viewer-caption').textContent = hasPred
-    ? `Tree ${meta.tree} of Fuji-SfM: ${meta.gt.length} annotated apples and the predictions of the model trained without this tree (fold ${meta.tree}), after the global NMS (IoU ${meta.nms}).`
+    ? `Tree ${meta.tree} of Fuji-SfM: ${meta.gt.length} annotated apples and the predictions of the model trained without this tree (fold ${meta.tree}), after the global NMS (IoU ${meta.nms}). The slider starts at the confidence threshold chosen on the validation trees.`
     : `Tree ${meta.tree} of Fuji-SfM reconstructed with structure-from-motion, with its ${meta.gt.length} annotated apples.`;
+  if (hasPred) setScore(meta.confidence);
   drawBoxes();
   home();
   $('loading').style.display = 'none';
@@ -186,15 +178,8 @@ async function init() {
   $('show-pred').addEventListener('change', drawBoxes);
   $('show-cuboids').addEventListener('change', (e) => { if (layers.cuboids) layers.cuboids.visible = e.target.checked; });
   $('point-size').addEventListener('input', (e) => { if (pointMaterial) pointMaterial.size = 0.001 * e.target.value; });
-  $('score').addEventListener('input', (e) => {
-    state.score = Number(e.target.value);
-    $('score-value').textContent = state.score.toFixed(2);
-    drawBoxes();
-  });
-  $('score-reset').addEventListener('click', () => {
-    $('score').value = OPERATING_POINT;
-    $('score').dispatchEvent(new Event('input'));
-  });
+  $('score').addEventListener('input', (e) => { setScore(Number(e.target.value)); drawBoxes(); });
+  $('score-reset').addEventListener('click', () => { setScore(state.tree.meta.confidence); drawBoxes(); });
   $('reset-view').addEventListener('click', home);
   const withPred = trees.filter((t) => t.predictions);
   for (const button of document.querySelectorAll('[data-show]')) {
