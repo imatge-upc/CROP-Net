@@ -100,8 +100,8 @@ const BLOCKS = {
 function info(id) {
   const { view, p, out } = BLOCKS[id];
   if (view === 'input') {
-    return ['Input cuboid', 'One 0.5 m cuboid of the tree, voxelized at 1 mm: every occupied voxel carries its RGB ' +
-      'colour as a 3-channel feature, and empty space is never stored. A stem takes it to 64 channels at 4 mm.',
+    return ['Input cuboid', 'One 0.5 m cuboid of the tree, voxelized at 1 mm: every occupied voxel carries the mean ' +
+      'RGB color of its points as a 3-channel feature, and empty space is never stored. A stem takes it to 64 channels at 4 mm.',
       'N × 3 → N′ × 64'];
   }
   if (view === 'stage') {
@@ -128,7 +128,7 @@ function info(id) {
       'threshold and the NMS use.', 'N × 1'];
   }
   if (out === 'reg') {
-    return ['Box regression', 'Axis-aligned box relative to the voxel: centre offset (Δx, Δy, Δz) and size (l, w, h); ' +
+    return ['Box regression', 'Axis-aligned box relative to the voxel: center offset (Δx, Δy, Δz) and size (l, w, h); ' +
       'unlike TR3D, no yaw angle.', 'N × 6'];
   }
   return ['Detection head', 'Anchor-free and shared by both levels: two 1<sup>3</sup> sparse convolutions predict, ' +
@@ -384,7 +384,7 @@ function drawStage(p) {
   const reluRight = layer(svg, rx, ym, kind, ['ReLU']);
   layer(svg, c2 + PAD, ym, kind, repeat[0], { sub: repeat[1], w: rw });
 
-  // The shortcut, centred under the main path.
+  // The shortcut, centered under the main path.
   const sw = shortcut.map((parts) => boxWidth(parts));
   const sx = (mx[0] + px) / 2 - (sw[0] + GAP + sw[1]) / 2;
   layer(svg, sx, ys, kind, shortcut[0], { w: sw[0] });
@@ -427,14 +427,10 @@ function drawHead() {
   return svg;
 }
 
-// Inside the MultiHeadFusionBlock, with the number of heads H. AP, AR and F1 (mean ± std over the 11 test
-// trees, %) at IoU 0.25 and 0.5, from the head-count figure of the revised paper.
-const HEADS = {
-  1: { '0.25': ['88.36 ± 3.79', '95.50 ± 1.65', '84.78 ± 4.41'], '0.5': ['61.69 ± 11.86', '70.18 ± 7.56', '69.28 ± 8.78'] },
-  2: { '0.25': ['88.89 ± 3.89', '95.53 ± 1.98', '85.26 ± 4.40'], '0.5': ['61.50 ± 12.95', '72.44 ± 8.90', '68.40 ± 8.85'] },
-  4: { '0.25': ['88.62 ± 3.02', '94.94 ± 1.99', '84.75 ± 3.64'], '0.5': ['62.90 ± 13.97', '72.12 ± 9.43', '69.54 ± 9.52'] },
-  8: { '0.25': ['88.63 ± 4.17', '95.27 ± 2.03', '85.49 ± 4.74'], '0.5': ['60.43 ± 10.76', '70.09 ± 5.94', '69.06 ± 7.45'] },
-};
+// Inside the MultiHeadFusionBlock, with the number of heads H, and its scores: mean ± std over the 11 test trees, in %
+// (data/results.json, written by tools/export_page_results.py).
+const { scores: SCORES } = await fetch('data/results.json').then((r) => r.json());
+const HEADS = { 1: SCORES.heads_1, 2: SCORES.heads_2, 4: SCORES.cropnet, 8: SCORES.heads_8 };
 
 function drawFusion(H) {
   const rowH = 36, gap = 8;
@@ -487,9 +483,8 @@ function drawFusion(H) {
 }
 
 function fusionText(p) {
-  const scores = Object.entries(HEADS[heads])
-    .map(([iou, values]) => values.map((v, i) => `${['AP', 'AR', 'F1'][i]}@${iou} ${v}`).join(', '))
-    .join('; ');
+  const scores = ['0.25', '0.5'].map((iou) => ['AP', 'AR', 'F1']
+    .map((k) => `${k}@${iou} ${HEADS[heads][iou][k].map((v) => v.toFixed(2)).join(' ± ')}`).join(', ')).join('; ');
   return 'Each head <i>h</i> owns two gate vectors, g<sub>h</sub><sup>u</sup> and g<sub>h</sub><sup>l</sup>, with one ' +
     'value per channel: they are learned during training and fixed afterwards, so they do not depend on the input. ' +
     `With H = ${heads}: ${scores}` +
@@ -506,9 +501,9 @@ const VIEWS = {
     title: 'Inside the input: voxelization and stem',
     sub: '0.5 m cuboid · 1 → 4 mm voxels · 3 → 64 channels',
     figure: drawInput(),
-    text: 'The points of the cuboid, in metres, are divided by the voxel size and quantized to integer coordinates; ' +
-      'every occupied voxel carries its RGB colour, scaled to [0, 1], as a 3-channel feature, and empty space is ' +
-      'never stored. The stem of the Minkowski ResNet-34, which the overview folds into the input, halves the ' +
+    text: 'The points of the cuboid, in meters, are divided by the voxel size and quantized to integer coordinates; ' +
+      'every occupied voxel carries the mean RGB color of its points, scaled to [0, 1], as a 3-channel feature, and ' +
+      'empty space is never stored. The stem of the Minkowski ResNet-34, which the overview folds into the input, halves the ' +
       'resolution twice (1 → 2 → 4 mm) and lifts the features to 64 channels before the first residual stage.',
     code: ['cropnet/models/detector.py', 'cropnet/models/backbone.py'],
   }),
@@ -543,7 +538,7 @@ const VIEWS = {
     sub: `${cap(p.level)} level · ${p.cin} → 256 channels · ${p.mm} mm voxels`,
     figure: chain('Projection', 'proj', [`N × ${p.cin}`, `${p.mm} mm voxels`],
       [[['SparseConv ', ...K(3)]], [['BN']], [['ReLU']]], ['N × 256', `${p.mm} mm voxels`]),
-    text: 'With stride 1 the convolution keeps the voxels and gathers the 3 × 3 × 3 neighbourhood of each one, ' +
+    text: 'With stride 1 the convolution keeps the voxels and gathers the 3 × 3 × 3 neighborhood of each one, ' +
       `${p.cin === 256 ? 'keeping the 256 channels' : `taking the ${p.cin} channels to the 256`} that the shared ` +
       'detection head expects.',
     code: ['cropnet/models/neck.py'],
@@ -553,12 +548,12 @@ const VIEWS = {
     sub: 'Shared by both levels · 16 and 32 mm voxels',
     figure: drawHead(),
     text: 'The same two 1<sup>3</sup> convolutions run at both levels. A sigmoid turns the class logit into an apple ' +
-      'score, and the 6 regression values give an axis-aligned box relative to the voxel: centre offset (Δx, Δy, Δz) ' +
+      'score, and the 6 regression values give an axis-aligned box relative to the voxel: center offset (Δx, Δy, Δz) ' +
       'and size (l, w, h). Unlike TR3D, the head predicts no yaw angle: the apples are annotated with axis-aligned ' +
-      'cubes. In training, every apple is assigned to the finer level, where the 25 voxels closest to its centre are ' +
+      'cubes. In training, every apple is assigned to the finer level, where the 25 voxels closest to its center are ' +
       'its positives (focal loss on the scores, DIoU loss on the boxes). At test time, the boxes scoring above 0.001 ' +
-      'among the 10 000 best voxels of a cuboid go through an NMS at IoU 0.35 on their projections onto the ' +
-      'horizontal plane, and the boxes of all the cuboids then meet in the global 3D NMS of the tree.',
+      'among the 10,000 best voxels of a cuboid go through a 3D NMS at IoU 0.35, and the boxes of all the cuboids ' +
+      'then meet in the global 3D NMS of the tree.',
     code: ['cropnet/models/head.py'],
   }),
 };

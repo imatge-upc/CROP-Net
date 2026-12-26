@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CROP-Net</title>
 <meta name="description" content="CROP-Net: cuboid-based 3D apple detection in photogrammetric point clouds of orchards.">
-<link rel="stylesheet" href="assets/style.css?v=4">
+<link rel="stylesheet" href="assets/style.css?v=5">
 <script type="importmap">
 { "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -49,9 +49,9 @@
         <label id="pred-row"><input type="checkbox" id="show-pred" checked><span class="key pred"></span>Predictions</label>
         <label><input type="checkbox" id="show-cuboids"><span class="key cuboid"></span>Cuboids</label>
         <div class="slider-row" id="score-row">
-          <div class="slider-head"><span>Confidence ≥ <b id="score-value">0.38</b></span>
-            <button class="link" id="score-reset" title="Operating point chosen on the validation trees">reset</button></div>
-          <input type="range" id="score" min="0" max="1" step="0.01" value="0.38" aria-label="Confidence threshold">
+          <div class="slider-head"><span>Confidence ≥ <b id="score-value">0.43</b></span>
+            <button class="link" id="score-reset" title="Threshold chosen on the validation trees">reset</button></div>
+          <input type="range" id="score" min="0" max="1" step="0.01" value="0.43" aria-label="Confidence threshold">
         </div>
         <div class="slider-row">
           <div class="slider-head"><span>Point size</span></div>
@@ -64,29 +64,31 @@
   </section>
 
   <section class="tldr" aria-label="Highlights">
-    <div class="tile"><div class="tile-value">88.62%</div><div class="tile-label">AP@0.25 on unseen test trees of Fuji-SfM, with an F1@0.25 of 84.75% (11-fold nested cross-validation)</div></div>
-    <div class="tile"><div class="tile-value">+15.74</div><div class="tile-label">F1@0.25 points from colour, over the same network trained on geometry alone</div></div>
-    <div class="tile"><div class="tile-value">≈ 5&nbsp;s</div><div class="tile-label">to process a whole tree at 1&nbsp;mm voxels on one RTX 3090, with at most 1.6&nbsp;GB of GPU memory</div></div>
+    <div class="tile"><div class="tile-value"><span data-score="cropnet 0.25 AP">90.80</span>%</div><div class="tile-label">AP@0.25 on unseen test trees of Fuji-SfM, with an F1@0.25 of <span data-score="cropnet 0.25 F1">85.82</span>% (11-fold nested cross-validation)</div></div>
+    <div class="tile"><div class="tile-value" data-gain="0.25 F1">+17.43</div><div class="tile-label">F1@0.25 points from color, over the same network trained on geometry alone</div></div>
+    <div class="tile"><div class="tile-value">≈ <span data-cost="seconds">3</span>&nbsp;s</div><div class="tile-label">to process a whole tree at 1&nbsp;mm voxels on one RTX 3090, with at most <span data-cost="max_memory_gb">1.6</span>&nbsp;GB of GPU memory</div></div>
   </section>
 
   <section>
     <h2>Abstract</h2>
-    <p>Fruit detection for automated harvesting and yield estimation has moved from 2D images to 3D
-    point clouds, which give the position of each fruit, but the dense point clouds reconstructed from
-    orchard images are costly to process at the fine resolution that small fruits need. We present
-    <b>CROP-Net</b>, an apple detection pipeline adapted from the TR3D sparse-voxel detector to colored
-    point clouds derived from Structure-from-Motion (SfM) photogrammetry. A cuboid-based partitioning
-    strategy lets it process whole trees with 1&nbsp;mm voxels on a single GPU, and a
-    <b>MultiHeadFusionBlock</b> of learned per-channel gates replaces the summation that merges the
-    feature scales of the network. We validate our method on the Fuji-SfM dataset, 11 trees of one
-    orchard row. CROP-Net reaches an average precision (AP) of 88.62% and an F1-Score of 84.75% at an
-    intersection-over-union (IoU) threshold of 0.25, and of 62.90% and 69.54% at 0.5, the highest mean
-    values of the four detectors run in the same pipeline: slightly above TR3D and FCAF3D, and well
-    above VoteNet at IoU 0.5. With 0.5&nbsp;m cuboids, 1&nbsp;mm voxels raise the F1-Score at IoU 0.25 by 5.86
-    points over 3&nbsp;mm voxels, and color raises it by 15.74 points over geometry alone. Of five
-    feature-aggregation strategies, including the summation of TR3D, the MultiHeadFusionBlock gives the
-    highest mean values at IoU 0.5. On a single NVIDIA GeForce RTX 3090, CROP-Net processes a whole
-    tree in about 5&nbsp;s, with at most 1.6&nbsp;GB of GPU memory.</p>
+    <p>Automated harvesting and yield estimation in precision agriculture rely on accurate fruit detection.
+    Traditionally, fruit detection has been based on 2D imagery, which lacks the inherent depth information
+    required to resolve heavy foliage occlusions. To overcome this, recent advances have shifted towards 3D
+    perception. However, current point-based and projection methods struggle to scale efficiently when
+    processing dense point cloud reconstructions. We present <b>CROP-Net</b>, an apple detection pipeline
+    adapted from TR3D and operating on colored point clouds derived from Structure-from-Motion (SfM)
+    photogrammetry. We address the computational bottlenecks of large orchard scenes through a cuboid-based
+    partitioning strategy that preserves local point density. We also investigate the limitations of standard
+    feature aggregation in sparse voxel networks and propose a <b>MultiHeadFusionBlock</b> module to selectively
+    refine information flow across different scales. We validate our method on the Fuji-SfM dataset, 11 trees of
+    one orchard row, with ablation studies on RGB-geometric fusion and spatial partitioning. Our proposed system
+    achieves an F1-score of <span data-score="cropnet 0.25 F1">85.82</span>% at an intersection-over-union (IoU)
+    threshold of 0.25 and of <span data-score="cropnet 0.5 F1">71.45</span>% at 0.5, with a significantly higher AP
+    than FCAF3D and VoteNet and, at IoU 0.5, the highest mean AP and F1-Score of the four detectors evaluated under
+    the same pipeline, while the proposed MultiHeadFusionBlock gives the highest mean values of five aggregation
+    strategies at IoU 0.5, including the summation it replaces. These results show that whole-tree scenes can be
+    processed without exceeding the memory of a single standard GPU (about <span data-cost="seconds">3</span>&nbsp;s
+    and at most <span data-cost="max_memory_gb">1.6</span>&nbsp;GB per tree on an RTX 3090).</p>
   </section>
 
   <section>
@@ -97,14 +99,14 @@
         (about 0.56 million points per tree).</p></li>
       <li><span class="step">2</span><h3>Cuboid partitioning</h3>
         <p>0.5 m cuboids with a 0.1 m overlap, voxelized at 1 mm. An apple cut by a cuboid
-        border keeps its full shape in the neighbouring cuboid.</p>
+        border keeps its full shape in the neighboring cuboid.</p>
         <button class="link" data-show="cuboids">Show the cuboids</button></li>
       <li><span class="step">3</span><h3>CROP-Net</h3>
         <p>A sparse-voxel detector built on TR3D, with the MultiHeadFusionBlock in its neck,
         predicts boxes in every cuboid.</p></li>
       <li><span class="step">4</span><h3>Global 3D NMS</h3>
         <p>The boxes of all cuboids are merged in the tree's coordinates; the duplicates of
-        the overlaps are removed at the operating point chosen on validation trees.</p>
+        the overlaps are removed with the thresholds chosen on validation trees.</p>
         <button class="link" data-show="predictions">Show the detections</button></li>
     </ol>
 
@@ -138,35 +140,23 @@
 
   <section>
     <h2>Results</h2>
-    <p class="lead">Tree-level metrics on Fuji-SfM at IoU 0.25 and 0.5, mean ± standard deviation over
-    the 11 test trees of the nested cross-validation. Every model is trained and evaluated under the same
-    pipeline. CROP-Net has the highest mean values of the four detectors: slightly above TR3D and FCAF3D,
-    and well above VoteNet at IoU 0.5.</p>
+    <p class="lead">Tree-level metrics on Fuji-SfM at IoU 0.25 and 0.5: mean ± standard deviation over the 11 test
+    trees of the nested cross-validation, with the scores of each tree averaged over the training seeds. Every
+    detector is trained and evaluated under the same pipeline. The AP of CROP-Net is significantly higher than those
+    of FCAF3D and VoteNet. At IoU 0.5 it also has the highest mean AP and F1, although none of its differences with
+    TR3D, the detector it builds on, is significant.</p>
     <div class="table-wrap">
       <table class="results">
         <thead><tr><th>Method</th><th>AP</th><th>AR</th><th>F1</th></tr></thead>
-        <tbody>
-          <tr class="group"><th colspan="4" scope="colgroup">IoU 0.25</th></tr>
-          <tr><td>VoteNet</td><td>87.14<span class="sd"> ± 3.56</span></td><td>92.66<span class="sd"> ± 2.82</span></td><td>83.40<span class="sd"> ± 4.14</span></td></tr>
-          <tr><td>FCAF3D</td><td>87.96<span class="sd"> ± 2.74</span></td><td>93.62<span class="sd"> ± 1.99</span></td><td>84.65<span class="sd"> ± 3.24</span></td></tr>
-          <tr><td>TR3D</td><td>87.98<span class="sd"> ± 4.33</span></td><td>94.74<span class="sd"> ± 2.65</span></td><td>84.62<span class="sd"> ± 4.62</span></td></tr>
-          <tr class="ours"><td>CROP-Net</td><td>88.62<span class="sd"> ± 3.02</span></td><td>94.94<span class="sd"> ± 1.99</span></td><td>84.75<span class="sd"> ± 3.64</span></td></tr>
-          <tr class="group"><th colspan="4" scope="colgroup">IoU 0.5</th></tr>
-          <tr><td>VoteNet</td><td>52.70<span class="sd"> ± 10.54</span></td><td>65.34<span class="sd"> ± 7.64</span></td><td>61.40<span class="sd"> ± 7.84</span></td></tr>
-          <tr><td>FCAF3D</td><td>60.61<span class="sd"> ± 11.97</span></td><td>70.70<span class="sd"> ± 8.73</span></td><td>68.07<span class="sd"> ± 8.53</span></td></tr>
-          <tr><td>TR3D</td><td>58.58<span class="sd"> ± 10.47</span></td><td>68.06<span class="sd"> ± 6.82</span></td><td>67.61<span class="sd"> ± 7.19</span></td></tr>
-          <tr class="ours"><td>CROP-Net</td><td>62.90<span class="sd"> ± 13.97</span></td><td>72.12<span class="sd"> ± 9.43</span></td><td>69.54<span class="sd"> ± 9.52</span></td></tr>
-        </tbody>
+        <tbody id="detectors"></tbody>
       </table>
     </div>
 
     <h3 class="sub">Ablations</h3>
-    <p class="lead">Each ablation changes one setting of CROP-Net and keeps the others. Of five
-    feature-aggregation strategies, including the summation of TR3D, the MultiHeadFusionBlock gives the
-    highest mean values at IoU 0.5, and with H = 4 heads it has the highest mean AP and F1 at that IoU.
-    Of the cuboid and voxel sizes, 0.5&nbsp;m cuboids with 1&nbsp;mm voxels have the highest AP and F1 at
-    both IoUs; with 1&nbsp;mm voxels, cuboids of 1.0&nbsp;m or more do not fit in the 48&nbsp;GB of GPU
-    memory in training, with batches of 16 cuboids.</p>
+    <p class="lead">Each ablation changes one setting of CROP-Net and keeps the others. Of five feature-aggregation
+    strategies, including the summation of TR3D that it replaces, the MultiHeadFusionBlock gives the highest mean
+    values at IoU 0.5. CROP-Net uses H = 4 heads and 0.5&nbsp;m cuboids with 1&nbsp;mm voxels. At that voxel size,
+    batches of 16 cuboids of 1.5&nbsp;m or more do not fit in the 48&nbsp;GB of GPU memory in training.</p>
     <div class="chart-controls">
       <div class="segmented" id="iou-picker" role="radiogroup" aria-label="IoU threshold"></div>
       <div class="segmented" id="metric-picker" role="radiogroup" aria-label="Metric"></div>
@@ -177,9 +167,9 @@
       <figure class="chart-card wide"><figcaption>Cuboid size and voxel size</figcaption><div id="chart-spatial"></div></figure>
     </div>
     <div class="color-ablation">
-      <h3 class="sub">What colour adds</h3>
-      <p class="lead">The same network trained on geometry only (XYZ) against geometry and colour (XYZ + RGB).</p>
-      <div class="tiles" id="colour-tiles"></div>
+      <h3 class="sub">What color adds</h3>
+      <p class="lead">The same network trained on geometry only (XYZ) against geometry and color (XYZ + RGB).</p>
+      <div class="tiles" id="color-tiles"></div>
     </div>
   </section>
 
@@ -200,12 +190,15 @@
   <p>Built on <a href="https://github.com/SamsungLabs/tr3d">TR3D</a>,
   <a href="https://github.com/open-mmlab/mmdetection3d">MMDetection3D</a> and
   <a href="https://github.com/NVIDIA/MinkowskiEngine">MinkowskiEngine</a>.
-  Data: <a href="https://doi.org/10.1016/j.dib.2020.105591">Fuji-SfM</a>. The code will be released with the paper.</p>
+  The code will be released with the paper.</p>
+  <p>The trees of the viewer are a sample of <a href="https://doi.org/10.1016/j.dib.2020.105591">Fuji-SfM</a>
+  (Gené-Mola et al., 2020), under its license,
+  <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>.</p>
 </footer>
 
-<script type="module" src="assets/viewer.js?v=4"></script>
-<script type="module" src="assets/architecture.js?v=3"></script>
-<script type="module" src="assets/results.js?v=4"></script>
+<script type="module" src="assets/viewer.js?v=5"></script>
+<script type="module" src="assets/architecture.js?v=4"></script>
+<script type="module" src="assets/results.js?v=5"></script>
 <script>
   document.getElementById('copy-bibtex').addEventListener('click', async (e) => {
     try {

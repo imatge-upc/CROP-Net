@@ -1,57 +1,37 @@
-// Ablation charts of the project page. Values: mean ± std over the 11 test trees (%), at IoU 0.25 and
-// 0.5, from the tables and figures of the revised paper.
+// Results of the project page. Every number comes from data/results.json, which tools/export_page_results.py writes
+// from the CSV files of the repository: means and standard deviations over the 11 test trees, in %.
 const NS = 'http://www.w3.org/2000/svg';
 const $ = (id) => document.getElementById(id);
 const IOUS = ['0.25', '0.5'];
-const METRICS = [['ap', 'AP'], ['ar', 'AR'], ['f1', 'F1']];
+const METRICS = ['AP', 'AR', 'F1'];
 // Axis range and tick step at each IoU: the two dot plots share theirs, and the spatial chart, whose values
 // fall much lower with large cuboids, has its own.
 const AXES = {
-  dots: { '0.25': [75, 100, 5], '0.5': [40, 90, 10] },
-  spatial: { '0.25': [60, 100, 10], '0.5': [10, 90, 10] },
+  dots: { '0.25': [75, 100, 5], '0.5': [40, 100, 10] },
+  spatial: { '0.25': [50, 100, 10], '0.5': [10, 90, 10] },
 };
 
-// AP, AR and F1 as [mean, std], at IoU 0.25 and then at IoU 0.5.
-const scores = ([ap, ar, f1]) => ({ ap, ar, f1 });
-const byIou = (low, high) => ({ '0.25': scores(low), '0.5': scores(high) });
-const CROPNET = byIou([[88.62, 3.02], [94.94, 1.99], [84.75, 3.64]], [[62.90, 13.97], [72.12, 9.43], [69.54, 9.52]]);
+const { scores, color_gain: COLOR_GAIN, partition: PARTITION, cost: COST } =
+  await fetch('data/results.json').then((r) => r.json());
+const rowsOf = (models) => models.filter(([m]) => scores[m])
+  .map(([m, name]) => ({ name, ...scores[m], ours: m === 'cropnet' }));
 
-const FUSION = [
-  { name: 'Sum (TR3D)', ...byIou([[87.98, 4.33], [94.74, 2.65], [84.62, 4.62]], [[58.58, 10.47], [68.06, 6.82], [67.61, 7.19]]) },
-  { name: 'Concat', ...byIou([[87.75, 4.26], [93.47, 2.29], [84.27, 4.57]], [[57.84, 13.40], [68.50, 8.63], [67.25, 10.01]]) },
-  { name: 'Gated', ...byIou([[88.76, 3.68], [96.26, 1.33], [85.06, 4.26]], [[60.30, 12.76], [69.63, 7.18], [68.90, 8.88]]) },
-  { name: 'Cross-Attention', ...byIou([[88.15, 3.91], [94.96, 1.80], [84.88, 4.40]], [[57.24, 13.16], [68.49, 9.46], [66.55, 9.36]]) },
-  { name: 'MultiHead (ours)', ...CROPNET, ours: true },
-];
-const HEADS = [
-  { name: 'H = 1', ...byIou([[88.36, 3.79], [95.50, 1.65], [84.78, 4.41]], [[61.69, 11.86], [70.18, 7.56], [69.28, 8.78]]) },
-  { name: 'H = 2', ...byIou([[88.89, 3.89], [95.53, 1.98], [85.26, 4.40]], [[61.50, 12.95], [72.44, 8.90], [68.40, 8.85]]) },
-  { name: 'H = 4 (ours)', ...CROPNET, ours: true },
-  { name: 'H = 8', ...byIou([[88.63, 4.17], [95.27, 2.03], [85.49, 4.74]], [[60.43, 10.76], [70.09, 5.94], [69.06, 7.45]]) },
-];
-const SIZES = ['0.3 m', '0.5 m', '1.0 m', '1.5 m', '2.0 m'];
-const SPATIAL = [
-  { name: '1 mm voxels', color: 'var(--series-1)', points: [
-    byIou([[88.15, 5.34], [96.44, 2.48], [83.89, 5.10]], [[61.05, 11.45], [71.06, 8.22], [68.18, 8.10]]),
-    CROPNET,
-    null, null, null] },
-  { name: '3 mm voxels', color: 'var(--series-2)', points: [
-    byIou([[82.53, 5.15], [96.36, 2.67], [79.82, 4.76]], [[47.33, 8.94], [66.07, 5.43], [58.57, 6.41]]),
-    byIou([[81.47, 5.75], [95.07, 2.60], [78.89, 4.56]], [[42.34, 10.45], [59.94, 10.54], [56.74, 7.25]]),
-    byIou([[76.60, 7.80], [90.53, 3.00], [74.95, 5.16]], [[35.29, 10.13], [49.29, 7.20], [50.62, 8.28]]),
-    byIou([[66.00, 10.80], [78.17, 6.11], [67.15, 8.17]], [[19.07, 7.25], [38.68, 9.02], [33.42, 7.88]]),
-    byIou([[63.88, 7.94], [76.48, 5.54], [66.55, 5.19]], [[20.89, 6.61], [40.29, 4.83], [35.48, 6.58]])] },
-];
-// Geometry only (XYZ) and geometry and colour (XYZ + RGB), with the gain that the paper reports: it is
-// computed before rounding, so it can differ by 0.01 from the difference of the two rounded means.
-const COLOUR = {
-  '0.25': { f1: [69.00, 84.75, 15.74], ap: [72.59, 88.62, 16.02], ar: [90.59, 94.94, 4.35] },
-  '0.5': { f1: [55.87, 69.54, 13.67], ap: [49.32, 62.90, 13.58], ar: [62.30, 72.12, 9.82] },
-};
+const DETECTORS = rowsOf([['votenet', 'VoteNet'], ['fcaf3d', 'FCAF3D'], ['tr3d', 'TR3D'], ['cropnet', 'CROP-Net']]);
+const FUSION = rowsOf([['tr3d', 'Sum (TR3D)'], ['fusion_concat', 'Concat'], ['fusion_gated', 'Gated'],
+  ['fusion_cross_attention', 'Cross-Attention'], ['cropnet', 'MultiHead (ours)']]);
+const HEADS = rowsOf([['heads_1', 'H = 1'], ['heads_2', 'H = 2'], ['cropnet', 'H = 4 (ours)'], ['heads_8', 'H = 8']]);
+const SIZES = [...new Set(PARTITION.map((c) => c.cuboid))].sort((a, b) => a - b);
+const sizeLabel = (i) => `${SIZES[i].toFixed(1)} m`;
+const SPATIAL = [1, 3].map((voxel, k) => ({
+  name: `${voxel} mm voxels`, color: `var(--series-${k + 1})`,
+  points: SIZES.map((side) => scores[PARTITION.find((c) => c.cuboid === side && c.voxel === voxel)?.model] ?? null),
+}));
+// Batches of 16 cuboids of 1.5 and 2.0 m at 1 mm do not fit in 48 GB of GPU memory.
+const outOfMemory = (voxel, side) => voxel === 0 && side >= 1.5;
+const missing = (voxel, i) => (outOfMemory(voxel, SIZES[i]) ? 'out of memory in training' : 'not available yet');
 
-let metric = 'ap', iou = '0.25';
-const metricName = (key) => METRICS.find(([k]) => k === key)[1];
-const metricLabel = (key = metric) => `${metricName(key)}@${iou}`;
+let metric = 'AP', iou = '0.25';
+const metricLabel = (key = metric) => `${key}@${iou}`;
 
 function el(name, attrs = {}, parent = null) {
   const node = document.createElementNS(NS, name);
@@ -87,10 +67,12 @@ function showTooltip(event, rows) {
     tooltip.append(row);
   }
   tooltip.style.display = 'block';
-  const { innerWidth } = window;
+  const { innerWidth, innerHeight } = window;
   const x = Math.min(event.clientX + 14, innerWidth - tooltip.offsetWidth - 8);
+  const below = event.clientY + 14;
+  const fits = below + tooltip.offsetHeight <= innerHeight - 8;
   tooltip.style.left = `${x}px`;
-  tooltip.style.top = `${event.clientY + 14}px`;
+  tooltip.style.top = `${fits ? below : event.clientY - 14 - tooltip.offsetHeight}px`;
 }
 const hideTooltip = () => { tooltip.style.display = 'none'; };
 
@@ -145,8 +127,8 @@ function dotPlot(container, rows) {
     hit.addEventListener('blur', hideTooltip);
   });
   const open = Boolean(container.querySelector('details')?.open);
-  container.replaceChildren(svg, tableView(rows.map((r) => [r.name, ...METRICS.map(([k]) => fmt(r[iou][k]))]),
-    ['', ...METRICS.map(([k]) => metricLabel(k))], open));
+  container.replaceChildren(svg, tableView(rows.map((r) => [r.name, ...METRICS.map((k) => fmt(r[iou][k]))]),
+    ['', ...METRICS.map((k) => metricLabel(k))], open));
 }
 
 // Line chart of the spatial ablation: one series per voxel size over the cuboid size.
@@ -169,7 +151,7 @@ function spatialChart(container) {
     el('line', { x1: left, x2: right, y1: y(v), y2: y(v), stroke: 'var(--grid)', 'stroke-width': 1 }, svg);
     label(svg, left - 8, y(v), String(v), { 'text-anchor': 'end', fill: 'var(--muted)', 'font-size': 12 });
   }
-  SIZES.forEach((s, i) => label(svg, x(i), bottom + 20, s, { 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 12 }));
+  SIZES.forEach((_, i) => label(svg, x(i), bottom + 20, sizeLabel(i), { 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 12 }));
   label(svg, (left + right) / 2, bottom + 40, 'Cuboid size', { 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 12 });
   label(svg, 0, 0, `${metricLabel()} (%)`, { 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 12,
     transform: `translate(14 ${(top + bottom) / 2}) rotate(-90)` });
@@ -180,16 +162,14 @@ function spatialChart(container) {
       'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
     for (const [px, py] of pts) el('circle', { cx: px, cy: py, r: 5, fill: s.color, stroke: 'var(--surface)', 'stroke-width': 2 }, svg);
   }
-  // Out of memory in training with 1 mm voxels: a note over the missing cuboid sizes, or under the legend
-  // when narrow.
-  const oom = SIZES.map((_, i) => i).filter((i) => !SPATIAL[0].points[i]);
+  // Out of memory in training with 1 mm voxels: a note over those cuboid sizes, or under the legend when narrow.
+  const oom = SIZES.map((_, i) => i).filter((i) => outOfMemory(0, SIZES[i]));
   const note = { fill: 'var(--muted)', 'font-size': 12 };
-  const sizes = oom.map((i) => SIZES[i].replace(' m', ''));
-  const list = sizes.length > 1 ? `${sizes.slice(0, -1).join(', ')} and ${sizes[sizes.length - 1]} m` : `${sizes[0]} m`;
-  if (oom.length && narrow) {
-    label(svg, right, 34, `1 mm: out of memory at ${list}`, { ...note, 'text-anchor': 'end' });
-  } else if (oom.length) {
-    label(svg, (x(oom[0]) + x(oom[oom.length - 1])) / 2, top + 6, '1 mm voxels: out of memory in training',
+  if (narrow) {
+    label(svg, right, 34, `1 mm: out of memory at ${oom.map((i) => sizeLabel(i)).join(' and ')}`,
+      { ...note, 'text-anchor': 'end' });
+  } else {
+    label(svg, (x(oom[0]) + x(oom[oom.length - 1])) / 2, 10, '1 mm voxels: out of memory in training',
       { ...note, 'text-anchor': 'middle' });
   }
   // The selected configuration.
@@ -201,9 +181,9 @@ function spatialChart(container) {
   const hit = el('rect', { x: left, y: top, width: right - left, height: bottom - top, fill: 'transparent', tabindex: 0 }, svg);
   const at = (i, e) => {
     cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
-    showTooltip(e, SPATIAL.map((s) => ({
-      value: s.points[i] ? fmt(s.points[i][iou][metric]) : 'out of memory in training',
-      name: `${s.name} · ${SIZES[i]}`, color: s.color })));
+    showTooltip(e, SPATIAL.map((s, v) => ({
+      value: s.points[i] ? fmt(s.points[i][iou][metric]) : missing(v, i),
+      name: `${s.name} · ${sizeLabel(i)}`, color: s.color })));
   };
   hit.addEventListener('pointermove', (e) => {
     const b = svg.getBoundingClientRect();
@@ -216,34 +196,82 @@ function spatialChart(container) {
   hit.addEventListener('blur', () => { cross.setAttribute('visibility', 'hidden'); hideTooltip(); });
 
   const rows = [];
-  SPATIAL.forEach((s) => s.points.forEach((p, i) => rows.push([SIZES[i], s.name.replace(' voxels', ''),
-    ...METRICS.map(([k]) => (p ? fmt(p[iou][k]) : 'OOM'))])));
+  SPATIAL.forEach((s, v) => s.points.forEach((p, i) => rows.push([sizeLabel(i), s.name.replace(' voxels', ''),
+    ...METRICS.map((k) => (p ? fmt(p[iou][k]) : outOfMemory(v, SIZES[i]) ? 'OOM' : '–'))])));
   const open = Boolean(container.querySelector('details')?.open);
-  container.replaceChildren(svg, tableView(rows, ['Cuboid', 'Voxel', ...METRICS.map(([k]) => metricLabel(k))], open));
+  container.replaceChildren(svg, tableView(rows, ['Cuboid', 'Voxel', ...METRICS.map((k) => metricLabel(k))], open));
 }
 
-// What colour adds, at the selected IoU.
-function colourTiles(container) {
-  container.replaceChildren(...['f1', 'ap', 'ar'].map((k) => {
-    const [xyz, rgb, gain] = COLOUR[iou][k];
+// What color adds, at the selected IoU. The gain is computed before rounding, so it can differ by 0.01 from the
+// difference of the two rounded means.
+function colorTiles(container) {
+  container.replaceChildren(...['F1', 'AP', 'AR'].map((k) => {
+    const gain = COLOR_GAIN[iou][k];
     const tile = document.createElement('div');
     tile.className = 'tile';
     const value = document.createElement('div');
     value.className = 'tile-value';
-    value.textContent = `+${gain.toFixed(2)}`;
+    value.textContent = signed(gain);
     const text = document.createElement('div');
     text.className = 'tile-label';
-    text.textContent = `${metricLabel(k)} points (${xyz.toFixed(2)} → ${rgb.toFixed(2)})`;
+    text.textContent = `${metricLabel(k)} points (${scores.geometry_only[iou][k][0].toFixed(2)} → ` +
+      `${scores.cropnet[iou][k][0].toFixed(2)})`;
     tile.append(value, text);
     return tile;
   }));
+}
+const signed = (v) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(2)}`;
+
+// The table of the detectors, at both IoUs; the highest mean of each column in bold.
+function detectorTable(body) {
+  for (const level of IOUS) {
+    const group = document.createElement('tr');
+    group.className = 'group';
+    group.innerHTML = `<th colspan="4" scope="colgroup">IoU ${level}</th>`;
+    body.append(group);
+    const best = METRICS.map((k) => Math.max(...DETECTORS.map((r) => r[level][k][0])));
+    for (const r of DETECTORS) {
+      const row = document.createElement('tr');
+      if (r.ours) row.className = 'ours';
+      const name = document.createElement('td');
+      name.textContent = r.name;
+      row.append(name, ...METRICS.map((k, i) => {
+        const [mean, std] = r[level][k];
+        const cell = document.createElement('td');
+        const value = document.createElement(mean === best[i] ? 'b' : 'span');
+        value.textContent = mean.toFixed(2);
+        const sd = document.createElement('span');
+        sd.className = 'sd';
+        sd.textContent = ` ± ${std.toFixed(2)}`;
+        cell.append(value, sd);
+        return cell;
+      }));
+      body.append(row);
+    }
+  }
+}
+
+// Numbers inside the text: data-score="model IoU metric", data-gain="IoU metric" or data-cost="key".
+function fillNumbers() {
+  for (const node of document.querySelectorAll('[data-score]')) {
+    const [model, level, k] = node.dataset.score.split(' ');
+    node.textContent = scores[model][level][k][0].toFixed(2);
+  }
+  for (const node of document.querySelectorAll('[data-gain]')) {
+    const [level, k] = node.dataset.gain.split(' ');
+    node.textContent = signed(COLOR_GAIN[level][k]);
+  }
+  for (const node of document.querySelectorAll('[data-cost]')) {
+    const value = COST[node.dataset.cost];
+    node.textContent = node.dataset.cost === 'seconds' ? String(Math.round(value)) : value.toFixed(1);
+  }
 }
 
 function render() {
   dotPlot($('chart-fusion'), FUSION);
   dotPlot($('chart-heads'), HEADS);
   spatialChart($('chart-spatial'));
-  colourTiles($('colour-tiles'));
+  colorTiles($('color-tiles'));
 }
 
 function picker(container, options, current, pick) {
@@ -262,7 +290,9 @@ function picker(container, options, current, pick) {
   }
 }
 picker($('iou-picker'), IOUS.map((v) => [v, `IoU ${v}`]), iou, (v) => { iou = v; });
-picker($('metric-picker'), METRICS, metric, (k) => { metric = k; });
+picker($('metric-picker'), METRICS.map((k) => [k, k]), metric, (k) => { metric = k; });
+fillNumbers();
+detectorTable($('detectors'));
 render();
 
 // The charts are drawn at the width they are shown at, so redraw them when it changes.
